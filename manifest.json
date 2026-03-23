@@ -1,0 +1,20 @@
+{
+  "name": "VCV Pro",
+  "short_name": "VCV Pro",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "/icons/logo-vcv.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/logo-vcv.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

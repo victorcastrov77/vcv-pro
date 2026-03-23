@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VCV Pro - Controles Vehiculares</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#07111f" />
+  <style>
+    :root{
+      --bg:#07111f;
+      --panel:#0d1b2d;
+      --panel-2:#11253c;
+      --line:rgba(255,255,255,.08);
+      --text:#eef4ff;
+      --muted:#9eb0c7;
+      --green:#22c55e;
+      --blue:#1d4ed8;
+      --orange:#d97706;
+      --red:#b91c1c;
+      --shadow:0 14px 36px rgba(0,0,0,.30);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(34,197,94,.10), transparent 26%),
+        linear-gradient(180deg, #07111f 0%, #091625 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .hidden{display:none!important}
+    .layout{
+      display:grid;
+      grid-template-columns:280px 1fr;
+      min-height:100vh;
+    }
+    .sidebar{
+      background:rgba(7,17,31,.97);
+      border-right:1px solid var(--line);
+      padding:24px 18px;
+      position:sticky;
+      top:0;
+      height:100vh;
+      overflow:auto;
+    }
+    .brand,.userbox,.top,.card{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+    }
+    .brand{padding:18px;margin-bottom:18px;border-radius:22px}
+    .brand h1{margin:0 0 8px;font-size:24px}
+    .brand p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+    .userbox{padding:16px;margin-bottom:18px}
+    .userbox small{color:var(--muted)}
+    .userbox .name{font-weight:bold;font-size:18px;margin-top:6px}
+    .badge{
+      display:inline-block;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:bold;margin-top:10px;margin-right:6px
+    }
+    .role-superadmin{background:rgba(29,78,216,.18); color:#bfdbfe; border:1px solid rgba(29,78,216,.28);}
+    .role-jefe{background:rgba(217,119,6,.18); color:#fde68a; border:1px solid rgba(217,119,6,.28);}
+    .role-funcionario{background:rgba(34,197,94,.18); color:#bbf7d0; border:1px solid rgba(34,197,94,.28);}
+    .estado-aprobado{background:rgba(34,197,94,.18); color:#bbf7d0; border:1px solid rgba(34,197,94,.28);}
+    .estado-pendiente{background:rgba(217,119,6,.18); color:#fde68a; border:1px solid rgba(217,119,6,.28);}
+    .estado-bloqueado{background:rgba(185,28,28,.18); color:#fecaca; border:1px solid rgba(185,28,28,.28);}
+    .nav button,.logout,button.action{
+      border:none;border-radius:14px;font-weight:bold;cursor:pointer;transition:.15s ease
+    }
+    .nav button{
+      width:100%;margin-bottom:10px;padding:13px 14px;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line)
+    }
+    .nav button.active{
+      background:linear-gradient(90deg, rgba(34,197,94,.18), rgba(29,78,216,.12));
+      border-color:rgba(34,197,94,.22);
+    }
+    .logout{margin-top:16px;width:100%;padding:13px 14px;background:var(--red);color:#fff}
+    .main{padding:24px}
+    .top{padding:22px;margin-bottom:22px;border-radius:24px}
+    .top h2{margin:0 0 8px}
+    .top p{margin:0;color:var(--muted)}
+    .grid-4,.grid-3,.grid-2,.auth-grid{display:grid;gap:16px;margin-bottom:20px}
+    .grid-4{grid-template-columns:repeat(4,1fr)}
+    .grid-3{grid-template-columns:repeat(3,1fr)}
+    .grid-2,.auth-grid{grid-template-columns:repeat(2,1fr)}
+    .card{padding:20px}
+    .card.alt{background:var(--panel-2)}
+    .card h3{margin-top:0;margin-bottom:8px}
+    .sub{color:var(--muted);margin-top:0;margin-bottom:16px;line-height:1.4}
+    .kpi .label{color:var(--muted);font-size:13px;margin-bottom:8px}
+    .kpi .value{font-size:28px;font-weight:bold}
+    label{display:block;margin-bottom:8px;font-size:14px;font-weight:bold}
+    input,textarea{
+      width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.05);color:var(--text);outline:none;font-size:15px;margin-bottom:14px
+    }
+    input::placeholder,textarea::placeholder{color:#8fa4bf}
+    textarea{min-height:110px;resize:vertical}
+    button.action{padding:13px 16px;margin-right:10px;margin-top:8px}
+    .btn-green{background:var(--green);color:#04110a}
+    .btn-blue{background:var(--blue);color:#fff}
+    .btn-orange{background:var(--orange);color:#fff}
+    .btn-red{background:var(--red);color:#fff}
+    .status{
+      margin-top:14px;border-radius:14px;padding:14px;background:rgba(255,255,255,.04);
+      border:1px solid var(--line);min-height:72px;line-height:1.5;overflow-wrap:anywhere
+    }
+    .status.success{background:rgba(34,197,94,.08); border-color:rgba(34,197,94,.2)}
+    .status.error{background:rgba(185,28,28,.10); border-color:rgba(185,28,28,.25)}
+    .status.warning{background:rgba(217,119,6,.10); border-color:rgba(217,119,6,.25)}
+    .table-wrap{overflow:auto;border-radius:16px;border:1px solid var(--line);margin-top:12px}
+    table{width:100%;min-width:980px;border-collapse:collapse;background:rgba(255,255,255,.02)}
+    th,td{padding:12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;vertical-align:top}
+    th{background:rgba(255,255,255,.05);color:#dbeafe;text-transform:uppercase;font-size:12px}
+    .auth-wrap{max-width:1200px;margin:0 auto;padding:24px}
+    .empty{text-align:center;padding:18px;color:var(--muted);border:1px dashed rgba(255,255,255,.12);border-radius:14px;margin-top:12px}
+    .actions-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+    a{color:#93c5fd}
+    @media (max-width:1100px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{position:relative;height:auto}
+      .grid-4,.grid-3,.grid-2,.auth-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <div class="top">
+      <h2>VCV Pro</h2>
+      <p>Controles vehiculares con roles, administración, estadísticas, exportación y cierre de turno.</p>
+    </div>
+
+    <div class="auth-grid">
+      <div class="card">
+        <h3>Registro de funcionario</h3>
+        <p class="sub">Los registros nuevos quedan pendientes hasta ser aprobados por un administrador.</p>
+
+        <label>Nombre</label>
+        <input id="regNombre" placeholder="Ej: Victor">
+
+        <label>Apellido</label>
+        <input id="regApellido" placeholder="Ej: Fuhrer">
+
+        <label>Clave</label>
+        <input id="regClave" type="password" placeholder="Crea una clave">
+
+        <button class="action btn-green" onclick="registrar()">Registrarse</button>
+        <div id="registroEstado" class="status">Aquí aparecerá el estado del registro.</div>
+      </div>
+
+      <div class="card alt">
+        <h3>Iniciar sesión</h3>
+        <p class="sub">Solo usuarios aprobados pueden ingresar al sistema.</p>
+
+        <label>Nombre</label>
+        <input id="loginNombre" placeholder="Tu nombre">
+
+        <label>Clave</label>
+        <input id="loginClave" type="password" placeholder="Tu clave">
+
+        <button class="action btn-blue" onclick="login()">Ingresar</button>
+        <div id="loginEstado" class="status">Aquí aparecerá el estado del inicio de sesión.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="layout hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>VCV Pro</h1>
+        <p>Dashboard operativo y administrativo.</p>
+      </div>
+
+      <div class="userbox">
+        <small>Sesión activa</small>
+        <div class="name" id="userName">-</div>
+        <div id="userRoleWrap"></div>
+        <div id="userEstadoWrap"></div>
+      </div>
+
+      <div class="nav">
+        <button id="btnDashboard" class="active" onclick="showSection('dashboard')">Dashboard</button>
+        <button id="btnControl" onclick="showSection('control')">Nuevo control</button>
+        <button id="btnHistorial" onclick="showSection('historial')">Historial</button>
+        <button id="btnReportes" onclick="showSection('reportes')">Reportes y turno</button>
+        <button id="btnAdmin" class="hidden" onclick="showSection('admin')">Administración</button>
+        <button id="btnAuditoria" class="hidden" onclick="showSection('auditoria')">Auditoría</button>
+      </div>
+
+      <button class="logout" onclick="logout()">Cerrar sesión</button>
+    </aside>
+
+    <main class="main">
+      <section class="top">
+        <h2 id="saludoTitulo">Bienvenido</h2>
+        <p id="saludoTexto">Panel operativo VCV Pro.</p>
+      </section>
+
+      <section id="section-dashboard">
+        <div class="grid-4">
+          <div class="card kpi">
+            <div class="label">Controles hoy</div>
+            <div class="value" id="kpiHoy">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="label">Controles mes</div>
+            <div class="value" id="kpiMes">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="label">Total historial</div>
+            <div class="value" id="kpiTotal">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="label">Última patente</div>
+            <div class="value" id="kpiUltima">-</div>
+          </div>
+        </div>
+
+        <div id="globalStatsWrap" class="grid-3 hidden">
+          <div class="card kpi">
+            <div class="label">Usuarios activos</div>
+            <div class="value" id="kpiUsuariosActivos">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="label">Pendientes</div>
+            <div class="value" id="kpiUsuariosPendientes">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="label">Controles globales</div>
+            <div class="value" id="kpiControlesGlobales">0</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Resumen personal</h3>
+            <p class="sub">Tus indicadores principales de actividad.</p>
+            <div id="resumenPersonal" class="status">Cargando resumen...</div>
+          </div>
+
+          <div class="card alt">
+            <h3>Top funcionarios</h3>
+            <p class="sub">Disponible para jefe y superadmin.</p>
+            <div id="topFuncionarios" class="status">Sin datos aún.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-control" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Nuevo control vehicular</h3>
+            <p class="sub">Registra un control con patente, lugar, C/I y ubicación.</p>
+
+            <label>Patente</label>
+            <input id="patente" placeholder="Ej: DBL903">
+
+            <label>Lugar del control</label>
+            <input id="lugar" placeholder="Ej: Ruta N-480 / Florida">
+
+            <label>C/I conductor</label>
+            <input id="ciConductor" placeholder="Ej: 12345678-9">
+
+            <label>Latitud</label>
+            <input id="latitud" placeholder="Automática">
+
+            <label>Longitud</label>
+            <input id="longitud" placeholder="Automática">
+
+            <div class="actions-row">
+              <button class="action btn-orange" onclick="capturarUbicacion()">Capturar ubicación</button>
+              <button class="action btn-green" onclick="guardarControl()">Guardar control</button>
+              <button class="action btn-blue" onclick="limpiarFormulario()">Limpiar</button>
+            </div>
+
+            <div id="controlEstado" class="status">Aquí aparecerá el resultado del control.</div>
+          </div>
+
+          <div class="card alt">
+            <h3>Último control</h3>
+            <p class="sub">Resumen del último registro guardado.</p>
+            <div id="ultimoControl" class="status">Aún no hay controles en esta sesión.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-historial" class="hidden">
+        <div class="card">
+          <h3>Buscar por patente</h3>
+          <p class="sub">Consulta rápidamente registros asociados a una patente.</p>
+
+          <label>Patente</label>
+          <input id="buscarPatente" placeholder="Ej: DBL903">
+
+          <div class="actions-row">
+            <button class="action btn-blue" onclick="buscarPatente()">Buscar</button>
+            <button class="action btn-green" onclick="cargarHistorial()">Recargar historial</button>
+          </div>
+
+          <div id="historialEstado" class="status">Aquí aparecerá el estado de la búsqueda.</div>
+          <div id="tablaHistorial"></div>
+        </div>
+      </section>
+
+      <section id="section-reportes" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Exportar reportes</h3>
+            <p class="sub">Descarga tus controles en distintos formatos.</p>
+
+            <label>Fecha desde</label>
+            <input id="fechaDesde" type="date">
+
+            <label>Fecha hasta</label>
+            <input id="fechaHasta" type="date">
+
+            <div class="actions-row">
+              <button class="action btn-green" onclick="descargarExcel()">Descargar Excel</button>
+              <button class="action btn-blue" onclick="descargarPDF()">Descargar PDF</button>
+              <button class="action btn-orange" onclick="descargarWord()">Descargar Word</button>
+            </div>
+
+            <div id="reporteEstado" class="status">Selecciona un rango si quieres filtrar, o descarga todo.</div>
+          </div>
+
+          <div class="card alt">
+            <h3>Cierre de turno</h3>
+            <p class="sub">Cierra el turno y genera la planilla oficial.</p>
+
+            <label>Jefe de patrulla</label>
+            <input id="jefePatrulla" placeholder="Nombre del jefe de patrulla">
+
+            <label>Acompañante</label>
+            <input id="acompanante" placeholder="Nombre del acompañante">
+
+            <label>Observaciones</label>
+            <textarea id="observacionesTurno" placeholder="Ej: patrullaje sin novedades, controles reforzados, etc."></textarea>
+
+            <div class="actions-row">
+              <button class="action btn-red" onclick="cerrarTurno()">Cerrar turno y generar planilla</button>
+              <button class="action btn-blue" onclick="cargarCierresTurno()">Ver cierres</button>
+            </div>
+
+            <div id="turnoEstado" class="status">Aquí aparecerá el estado del cierre de turno.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Historial de cierres</h3>
+          <p class="sub">Últimos cierres registrados para este funcionario.</p>
+          <div id="tablaCierres"></div>
+        </div>
+      </section>
+
+      <section id="section-admin" class="hidden">
+        <div class="card">
+          <h3>Panel de administración</h3>
+          <p class="sub">Aprueba, bloquea y cambia roles de usuarios.</p>
+          <div id="tablaUsuarios"></div>
+        </div>
+      </section>
+
+      <section id="section-auditoria" class="hidden">
+        <div class="card">
+          <h3>Auditoría</h3>
+          <p class="sub">Últimas acciones registradas en el sistema.</p>
+          <div id="tablaAuditoria"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+
+    function usuarioActual() {
+      try {
+        return JSON.parse(localStorage.getItem('funcionario'));
+      } catch {
+        return null;
+      }
+    }
+
+    function setStatus(id, html, tipo = '') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'status';
+      if (tipo) el.classList.add(tipo);
+      el.innerHTML = html;
+    }
+
+    function roleBadge(rol) {
+      return `<span class="badge role-${rol}">${rol}</span>`;
+    }
+
+    function estadoBadge(estado) {
+      return `<span class="badge estado-${estado}">${estado}</span>`;
+    }
+
+    function valorSeguro(valor) {
+      if (valor === null || valor === undefined) return '-';
+      if (typeof valor === 'string') {
+        const limpio = valor.trim();
+        return limpio || '-';
+      }
+      if (typeof valor === 'number' || typeof valor === 'boolean') {
+        return String(valor);
+      }
+      if (typeof valor === 'object') {
+        if (typeof valor.name === 'string') return valor.name.trim() || '-';
+        return '-';
+      }
+      return '-';
+    }
+
+    function filaVehiculo(item) {
+      return {
+        patente: valorSeguro(item?.patente),
+        marca: valorSeguro(item?.marca),
+        modelo: valorSeguro(item?.modelo),
+        ano: valorSeguro(item?.ano),
+        color: valorSeguro(item?.color),
+        tipo: valorSeguro(item?.tipo),
+        lugar: valorSeguro(item?.lugar),
+        ci_conductor: valorSeguro(item?.ci_conductor),
+        funcionario_nombre: valorSeguro(item?.funcionario_nombre),
+        fecha: valorSeguro(item?.fecha),
+        hora: valorSeguro(item?.hora),
+        latitud: valorSeguro(item?.latitud),
+        longitud: valorSeguro(item?.longitud),
+        mapa_link: item?.mapa_link || ''
+      };
+    }
+
+    function showSection(name) {
+      const sections = ['dashboard', 'control', 'historial', 'reportes', 'admin', 'auditoria'];
+      sections.forEach((s) => {
+        const section = document.getElementById(`section-${s}`);
+        if (section) section.classList.add('hidden');
+        const btn = document.getElementById(`btn${s.charAt(0).toUpperCase() + s.slice(1)}`);
+        if (btn) btn.classList.remove('active');
+      });
+
+      const activeSection = document.getElementById(`section-${name}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+      const activeBtn = document.getElementById(`btn${name.charAt(0).toUpperCase() + name.slice(1)}`);
+      if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    async function registrar() {
+      const nombre = document.getElementById('regNombre').value.trim();
+      const apellido = document.getElementById('regApellido').value.trim();
+      const clave = document.getElementById('regClave').value.trim();
+
+      if (!nombre || !apellido || !clave) {
+        setStatus('registroEstado', '<b>Error:</b> Debes completar todos los campos.', 'error');
+        return;
+      }
+
+      try {
+        const r = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombre, apellido, clave })
+        });
+
+        const data = await r.json();
+
+        if (data.error) {
+          setStatus('registroEstado', `<b>Error:</b> ${data.error}`, 'error');
+          return;
+        }
+
+        setStatus('registroEstado', 'Registro enviado correctamente. Tu cuenta quedó pendiente de aprobación.', 'success');
+      } catch {
+        setStatus('registroEstado', '<b>Error:</b> No se pudo registrar el usuario.', 'error');
+      }
+    }
+
+    async function login() {
+      const nombre = document.getElementById('loginNombre').value.trim();
+      const clave = document.getElementById('loginClave').value.trim();
+
+      if (!nombre || !clave) {
+        setStatus('loginEstado', '<b>Error:</b> Debes ingresar nombre y clave.', 'error');
+        return;
+      }
+
+      try {
+        const r = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombre, clave })
+        });
+
+        const data = await r.json();
+
+        if (data.error) {
+          setStatus('loginEstado', `<b>Error:</b> ${data.error}`, 'error');
+          return;
+        }
+
+        localStorage.setItem('funcionario', JSON.stringify(data.funcionario));
+        iniciarApp();
+      } catch {
+        setStatus('loginEstado', '<b>Error:</b> No se pudo iniciar sesión.', 'error');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('funcionario');
+      location.reload();
+    }
+
+    async function iniciarApp() {
+      const u = usuarioActual();
+
+      if (!u) {
+        document.getElementById('authView').classList.remove('hidden');
+        document.getElementById('appView').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+
+      document.getElementById('userName').innerText = `${u.nombre} ${u.apellido}`;
+      document.getElementById('userRoleWrap').innerHTML = roleBadge(u.rol);
+      document.getElementById('userEstadoWrap').innerHTML = estadoBadge(u.estado);
+      document.getElementById('saludoTitulo').innerText = `Bienvenido, ${u.nombre}`;
+      document.getElementById('saludoTexto').innerText = `Rol actual: ${u.rol}. Estado de cuenta: ${u.estado}.`;
+
+      if (u.rol === 'superadmin' || u.rol === 'jefe') {
+        document.getElementById('globalStatsWrap').classList.remove('hidden');
+      } else {
+        document.getElementById('globalStatsWrap').classList.add('hidden');
+      }
+
+      if (u.rol === 'superadmin') {
+        document.getElementById('btnAdmin').classList.remove('hidden');
+        document.getElementById('btnAuditoria').classList.remove('hidden');
+        await cargarUsuarios();
+        await cargarAuditoria();
+      } else {
+        document.getElementById('btnAdmin').classList.add('hidden');
+        document.getElementById('btnAuditoria').classList.add('hidden');
+      }
+
+      await capturarUbicacionAuto();
+      await cargarStatsPersonales();
+
+      if (u.rol === 'superadmin' || u.rol === 'jefe') {
+        await cargarStatsGlobales();
+      }
+
+      await cargarHistorial();
+      await cargarCierresTurno();
+      showSection('dashboard');
+    }
+
+    async function cargarStatsPersonales() {
+      const u = usuarioActual();
+      if (!u) return;
+
+      try {
+        const r = await fetch(`${API_BASE}/stats/me/${u.id}`);
+        const data = await r.json();
+
+        if (data.error) {
+          setStatus('resumenPersonal', `<b>Error:</b> ${data.error}`, 'error');
+          return;
+        }
+
+        document.getElementById('kpiHoy').innerText = data.hoy ?? 0;
+        document.getElementById('kpiMes').innerText = data.mes ?? 0;
+        document.getElementById('kpiTotal').innerText = data.total ?? 0;
+        document.getElementById('kpiUltima').innerText = data.ultimaPatente ?? '-';
+
+        setStatus(
+          'resumenPersonal',
+          `<b>Hoy:</b> ${data.hoy}<br><b>Mes:</b> ${data.mes}<br><b>Total:</b> ${data.total}<br><b>Última patente:</b> ${data.ultimaPatente}`,
+          'success'
+        );
+      } catch {
+        setStatus('resumenPersonal', '<b>Error:</b> No se pudo cargar tu resumen.', 'error');
+      }
+    }
+
+    async function cargarStatsGlobales() {
+      try {
+        const r = await fetch(`${API_BASE}/stats/global`);
+        const data = await r.json();
+
+        if (data.error) {
+          document.getElementById('topFuncionarios').innerHTML = data.error;
+          return;
+        }
+
+        document.getElementById('kpiUsuariosActivos').innerText = data.usuariosActivos ?? 0;
+        document.getElementById('kpiUsuariosPendientes').innerText = data.usuariosPendientes ?? 0;
+        document.getElementById('kpiControlesGlobales').innerText = data.totalControles ?? 0;
+
+        if (!data.topFuncionarios || data.topFuncionarios.length === 0) {
+          document.getElementById('topFuncionarios').innerHTML = 'Aún no hay datos suficientes.';
+          return;
+        }
+
+        document.getElementById('topFuncionarios').innerHTML = data.topFuncionarios
+          .map((x, i) => `${i + 1}. <b>${x.nombre}</b> — ${x.total} controles`)
+          .join('<br>');
+      } catch {
+        document.getElementById('topFuncionarios').innerHTML = 'No se pudieron cargar estadísticas globales.';
+      }
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('patente').value = '';
+      document.getElementById('lugar').value = '';
+      document.getElementById('ciConductor').value = '';
+      setStatus('controlEstado', 'Formulario limpiado.', 'success');
+    }
+
+    function linkMapa(lat, lng) {
+      if (!lat || !lng) return '';
+      return `https://www.google.com/maps?q=${lat},${lng}`;
+    }
+
+    async function capturarUbicacionAuto() {
+      if (!navigator.geolocation) {
+        setStatus('controlEstado', 'Tu navegador no soporta geolocalización.', 'warning');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('latitud').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('longitud').value = pos.coords.longitude.toFixed(6);
+        },
+        () => {
+          setStatus('controlEstado', 'No se pudo capturar ubicación. Puedes seguir con lugar manual.', 'warning');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    }
+
+    function capturarUbicacion() {
+      setStatus('controlEstado', 'Intentando capturar ubicación...', 'warning');
+      capturarUbicacionAuto();
+    }
+
+    async function guardarControl() {
+      const u = usuarioActual();
+      if (!u) return;
+
+      const patente = document.getElementById('patente').value.trim().toUpperCase();
+      const lugar = document.getElementById('lugar').value.trim();
+      const ciConductor = document.getElementById('ciConductor').value.trim();
+      const latitud = document.getElementById('latitud').value.trim();
+      const longitud = document.getElementById('longitud').value.trim();
+
+      if (!patente || !lugar) {
+        setStatus('controlEstado', '<b>Error:</b> Debes completar patente y lugar.', 'error');
+        return;
+      }
+
+      try {
+        const r = await fetch(`${API_BASE}/control`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            patente,
+            lugar,
+            ci_conductor: ciConductor,
+            funcionario: `${u.nombre} ${u.apellido}`,
+            funcionario_id: u.id,
+            latitud,
+            longitud,
+            mapa_link: linkMapa(latitud, longitud)
+          })
+        });
+
+        const dataBruta = await r.json();
+
+        if (dataBruta.error) {
+          setStatus('controlEstado', `<b>Error:</b> ${dataBruta.error}`, 'error');
+          return;
+        }
+
+        const data = filaVehiculo(dataBruta);
+
+        setStatus(
+          'controlEstado',
+          `<b>Control guardado</b><br><b>Patente:</b> ${data.patente}<br><b>Marca:</b> ${data.marca}<br><b>Modelo:</b> ${data.modelo}<br><b>Año:</b> ${data.ano}<br><b>C/I:</b> ${data.ci_conductor}<br><b>Lugar:</b> ${data.lugar}`,
+          'success'
+        );
+
+        document.getElementById('ultimoControl').innerHTML = `
+          <b>Patente:</b> ${data.patente}<br>
+          <b>Vehículo:</b> ${data.marca} ${data.modelo}<br>
+          <b>Año:</b> ${data.ano}<br>
+          <b>Color:</b> ${data.color}<br>
+          <b>Tipo:</b> ${data.tipo}<br>
+          <b>C/I conductor:</b> ${data.ci_conductor}<br>
+          <b>Funcionario:</b> ${data.funcionario_nombre}<br>
+          <b>Fecha:</b> ${data.fecha}<br>
+          <b>Hora:</b> ${data.hora}<br>
+          <b>Mapa:</b> ${data.mapa_link ? `<a href="${data.mapa_link}" target="_blank">Abrir</a>` : '-'}
+        `;
+
+        document.getElementById('patente').value = '';
+        document.getElementById('ciConductor').value = '';
+        await cargarStatsPersonales();
+
+        if (u.rol === 'superadmin' || u.rol === 'jefe') {
+          await cargarStatsGlobales();
+        }
+
+        await cargarHistorial();
+      } catch {
+        setStatus('controlEstado', '<b>Error:</b> No se pudo guardar el control.', 'error');
+      }
+    }
+
+    function renderTablaHistorial(dataBruta) {
+      const data = (dataBruta || []).map(filaVehiculo);
+
+      if (!Array.isArray(data) || data.length === 0) {
+        document.getElementById('tablaHistorial').innerHTML = '<div class="empty">No hay controles para mostrar.</div>';
+        return false;
+      }
+
+      let html = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patente</th>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Lugar</th>
+                <th>C/I</th>
+                <th>Funcionario</th>
+                <th>Latitud</th>
+                <th>Longitud</th>
+                <th>Mapa</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      data.forEach(item => {
+        html += `
+          <tr>
+            <td>${item.patente}</td>
+            <td>${item.marca}</td>
+            <td>${item.modelo}</td>
+            <td>${item.fecha}</td>
+            <td>${item.hora}</td>
+            <td>${item.lugar}</td>
+            <td>${item.ci_conductor}</td>
+            <td>${item.funcionario_nombre}</td>
+            <td>${item.latitud}</td>
+            <td>${item.longitud}</td>
+            <td>${item.mapa_link ? `<a href="${item.mapa_link}" target="_blank">Abrir</a>` : ''}</td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table></div>';
+      document.getElementById('tablaHistorial').innerHTML = html;
+      return data.length;
+    }
+
+    async function cargarHistorial() {
+      const u = usuarioActual();
+      if (!u) return;
+
+      try {
+        let endpoint = `${API_BASE}/historial`;
+        if (u.rol === 'funcionario') {
+          endpoint = `${API_BASE}/mis-controles/${u.id}`;
+        }
+
+        const r = await fetch(endpoint);
+        const data = await r.json();
+
+        const total = renderTablaHistorial(data);
+        if (!total) {
+          setStatus('historialEstado', 'Sin registros para este usuario o filtro.', 'warning');
+          return;
+        }
+
+        setStatus('historialEstado', `Se cargaron ${total} control(es).`, 'success');
+      } catch {
+        setStatus('historialEstado', '<b>Error:</b> No se pudo cargar el historial.', 'error');
+      }
+    }
+
+    async function buscarPatente() {
+      const patente = document.getElementById('buscarPatente').value.trim().toUpperCase();
+
+      if (!patente) {
+        setStatus('historialEstado', '<b>Error:</b> Ingresa una patente.', 'error');
+        return;
+      }
+
+      try {
+        const r = await fetch(`${API_BASE}/buscar/${patente}`);
+        const data = await r.json();
+
+        const total = renderTablaHistorial(data);
+        if (!total) {
+          setStatus('historialEstado', `No hay registros para la patente <b>${patente}</b>.`, 'warning');
+          return;
+        }
+
+        setStatus('historialEstado', `Se encontraron ${total} registro(s) para <b>${patente}</b>.`, 'success');
+      } catch {
+        setStatus('historialEstado', '<b>Error:</b> No se pudo realizar la búsqueda.', 'error');
+      }
+    }
+
+    function buildExportQuery() {
+      const u = usuarioActual();
+      const desde = document.getElementById('fechaDesde').value;
+      const hasta = document.getElementById('fechaHasta').value;
+
+      const params = new URLSearchParams();
+
+      if (u && u.rol === 'funcionario') {
+        params.set('funcionario_id', u.id);
+      }
+
+      if (desde) params.set('fecha_desde', desde);
+      if (hasta) params.set('fecha_hasta', hasta);
+
+      const q = params.toString();
+      return q ? `?${q}` : '';
+    }
+
+    function descargarExcel() {
+      setStatus('reporteEstado', 'Generando Excel...', 'warning');
+      window.open(`${API_BASE}/export/excel${buildExportQuery()}`, '_blank');
+      setStatus('reporteEstado', 'Descarga de Excel iniciada.', 'success');
+    }
+
+    function descargarPDF() {
+      setStatus('reporteEstado', 'Generando PDF...', 'warning');
+      window.open(`${API_BASE}/export/pdf${buildExportQuery()}`, '_blank');
+      setStatus('reporteEstado', 'Descarga de PDF iniciada.', 'success');
+    }
+
+    function descargarWord() {
+      setStatus('reporteEstado', 'Generando Word...', 'warning');
+      window.open(`${API_BASE}/export/word${buildExportQuery()}`, '_blank');
+      setStatus('reporteEstado', 'Descarga de Word iniciada.', 'success');
+    }
+
+    async function cerrarTurno() {
+      const u = usuarioActual();
+      if (!u) return;
+
+      const observaciones = document.getElementById('observacionesTurno').value.trim();
+      const jefePatrulla = document.getElementById('jefePatrulla').value.trim();
+      const acompanante = document.getElementById('acompanante').value.trim();
+
+      try {
+        const r = await fetch(`${API_BASE}/shift/close`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            funcionario_id: u.id,
+            funcionario_nombre: `${u.nombre} ${u.apellido}`,
+            observaciones,
+            jefe_patrulla: jefePatrulla,
+            acompanante
+          })
+        });
+
+        const data = await r.json();
+
+        if (data.error) {
+          setStatus('turnoEstado', `<b>Error:</b> ${data.error}`, 'error');
+          return;
+        }
+
+        let extra = '';
+        if (data.planilla_url) {
+          const planillaUrlCompleta = `${API_BASE}${data.planilla_url}`;
+          extra = `<br><br><a href="${planillaUrlCompleta}" target="_blank">Descargar planilla del turno</a>`;
+          window.open(planillaUrlCompleta, '_blank');
+        }
+
+        setStatus(
+          'turnoEstado',
+          `<b>Turno cerrado correctamente</b><br><b>Total controles del día:</b> ${data.total_controles}<br><b>Fecha:</b> ${data.cierre?.fecha || '-'}${extra}`,
+          'success'
+        );
+
+        document.getElementById('observacionesTurno').value = '';
+        document.getElementById('jefePatrulla').value = '';
+        document.getElementById('acompanante').value = '';
+
+        await cargarCierresTurno();
+      } catch {
+        setStatus('turnoEstado', '<b>Error:</b> No se pudo cerrar el turno.', 'error');
+      }
+    }
+
+    async function cargarCierresTurno() {
+      const u = usuarioActual();
+      if (!u) return;
+
+      try {
+        const r = await fetch(`${API_BASE}/shift/history/${u.id}`);
+        const data = await r.json();
+
+        if (data.error) {
+          document.getElementById('tablaCierres').innerHTML = `<div class="empty">${data.error}</div>`;
+          return;
+        }
+
+        if (!Array.isArray(data) || data.length === 0) {
+          document.getElementById('tablaCierres').innerHTML = '<div class="empty">No hay cierres de turno todavía.</div>';
+          return;
+        }
+
+        let html = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Funcionario</th>
+                  <th>Total controles</th>
+                  <th>Observaciones</th>
+                  <th>Creado</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        data.forEach(item => {
+          html += `
+            <tr>
+              <td>${item.fecha || ''}</td>
+              <td>${item.funcionario_nombre || ''}</td>
+              <td>${item.total_controles || 0}</td>
+              <td>${item.observaciones || ''}</td>
+              <td>${item.creado_en ? new Date(item.creado_en).toLocaleString('es-CL') : ''}</td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table></div>';
+        document.getElementById('tablaCierres').innerHTML = html;
+      } catch {
+        document.getElementById('tablaCierres').innerHTML = '<div class="empty">No se pudieron cargar los cierres de turno.</div>';
+      }
+    }
+
+    async function cargarUsuarios() {
+      const u = usuarioActual();
+      if (!u || u.rol !== 'superadmin') return;
+
+      try {
+        const r = await fetch(`${API_BASE}/admin/users`);
+        const data = await r.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          document.getElementById('tablaUsuarios').innerHTML = '<div class="empty">No hay usuarios.</div>';
+          return;
+        }
+
+        let html = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Apellido</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Creado</th>
+                  <th>Último login</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        data.forEach(user => {
+          html += `
+            <tr>
+              <td>${user.nombre}</td>
+              <td>${user.apellido}</td>
+              <td>${roleBadge(user.rol)}</td>
+              <td>${estadoBadge(user.estado)}</td>
+              <td>${user.creado_en ? new Date(user.creado_en).toLocaleString('es-CL') : '-'}</td>
+              <td>${user.ultimo_login ? new Date(user.ultimo_login).toLocaleString('es-CL') : '-'}</td>
+              <td>
+                <div class="actions-row">
+                  <button class="action btn-green" onclick="cambiarEstadoUsuario('${user.id}','aprobado')">Aprobar</button>
+                  <button class="action btn-red" onclick="cambiarEstadoUsuario('${user.id}','bloqueado')">Bloquear</button>
+                  <button class="action btn-orange" onclick="cambiarEstadoUsuario('${user.id}','pendiente')">Pendiente</button>
+                  <button class="action btn-blue" onclick="cambiarRolUsuario('${user.id}','funcionario')">Funcionario</button>
+                  <button class="action btn-orange" onclick="cambiarRolUsuario('${user.id}','jefe')">Jefe</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table></div>';
+        document.getElementById('tablaUsuarios').innerHTML = html;
+      } catch {
+        document.getElementById('tablaUsuarios').innerHTML = '<div class="empty">No se pudieron cargar usuarios.</div>';
+      }
+    }
+
+    async function cambiarEstadoUsuario(id, estado) {
+      const u = usuarioActual();
+      if (!u || u.rol !== 'superadmin') return;
+
+      try {
+        const r = await fetch(`${API_BASE}/admin/users/${id}/estado`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            estado,
+            actor_nombre: `${u.nombre} ${u.apellido}`
+          })
+        });
+
+        const data = await r.json();
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+
+        await cargarUsuarios();
+        await cargarStatsGlobales();
+        await cargarAuditoria();
+      } catch {
+        alert('No se pudo cambiar el estado.');
+      }
+    }
+
+    async function cambiarRolUsuario(id, rol) {
+      const u = usuarioActual();
+      if (!u || u.rol !== 'superadmin') return;
+
+      try {
+        const r = await fetch(`${API_BASE}/admin/users/${id}/rol`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rol,
+            actor_nombre: `${u.nombre} ${u.apellido}`
+          })
+        });
+
+        const data = await r.json();
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+
+        await cargarUsuarios();
+        await cargarAuditoria();
+      } catch {
+        alert('No se pudo cambiar el rol.');
+      }
+    }
+
+    async function cargarAuditoria() {
+      const u = usuarioActual();
+      if (!u || u.rol !== 'superadmin') return;
+
+      try {
+        const r = await fetch(`${API_BASE}/auditoria`);
+        const data = await r.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          document.getElementById('tablaAuditoria').innerHTML = '<div class="empty">No hay registros de auditoría.</div>';
+          return;
+        }
+
+        let html = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Acción</th>
+                  <th>Detalle</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        data.forEach(item => {
+          html += `
+            <tr>
+              <td>${item.usuario_nombre || '-'}</td>
+              <td>${item.accion || '-'}</td>
+              <td>${item.detalle || '-'}</td>
+              <td>${item.creado_en ? new Date(item.creado_en).toLocaleString('es-CL') : '-'}</td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table></div>';
+        document.getElementById('tablaAuditoria').innerHTML = html;
+      } catch {
+        document.getElementById('tablaAuditoria').innerHTML = '<div class="empty">No se pudo cargar la auditoría.</div>';
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          await navigator.serviceWorker.register('/service-worker.js');
+        } catch (error) {
+          console.log('Error registrando Service Worker', error);
+        }
+      });
+    }
+
+    iniciarApp();
+  </script>
+</body>
+</html>
